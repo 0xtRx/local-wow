@@ -3,7 +3,7 @@
 <img width="1379" height="1086" alt="image" src="https://github.com/user-attachments/assets/8acd78ab-b9ca-48ff-b56b-ca781653a3c8" />
 
 
-A self-hosted, TinyWow-style collection of file tools. Everything runs on your
+A self-hosted, TinyWow-style collection of tools. Everything runs on your
 own computer: uploads go to a temporary folder and are deleted as soon as the
 result is sent back.
 
