@@ -18,6 +18,8 @@ folder and are deleted as soon as the result is sent back.
 - Optional login with local admin, Active Directory / LDAP and per-group tool access
 - AI tools that run on a normal CPU, no GPU needed
 
+<a href="https://www.buymeacoffee.com/0xtRx" target="_blank"><img src="https://cdn.buymeacoffee.com/buttons/v2/default-yellow.png" alt="Buy Me a Coffee" style="height: 60px !important;width: 217px !important;" ></a>
+
 ## Contents
 
 - [Installation](#installation)
