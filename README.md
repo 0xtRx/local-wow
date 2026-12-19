@@ -1,3 +1,6 @@
+> [!WARNING]
+> LocalWOW is still under development. Many things still need fixing or finishing, some tools haven't been fully tested yet, and bugs may appear. Use it at your own risk and please report issues.
+
 
 <img width="1379" height="1086" alt="image" src="https://github.com/user-attachments/assets/8acd78ab-b9ca-48ff-b56b-ca781653a3c8" />
 
