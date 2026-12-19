@@ -1,0 +1,52 @@
+{% extends "base.html" %}
+{% block title %}🗺️ {{ h.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="app-wrap share-page" style="--accent: #f0a73a"><div class="card-panel x-stack hunt-card">
+  <div class="hunt-emoji">{% if state in ("found",) %}🎯{% elif state == "finished" or state == "done" %}🏆{% elif state in ("wrong_order", "wrong_answer") %}🤔{% elif state == "question" %}❓{% else %}🗺️{% endif %}</div>
+  <h2 style="margin:0">{{ h.title }}</h2>
+  {% if team %}<p class="x-muted" style="margin:0">{{ _("Team {x}", x=team.name) }} · {{ _("{n} of {m} found", n=progress.count, m=progress.total) }}</p>
+    <div class="hunt-bar"><i style="width:{{ (progress.count / progress.total * 100) | round(0) }}%"></i></div>{% endif %}
+
+  {% if state == "join" %}
+    {% if h.intro %}<div class="x-note hunt-text">{{ h.intro }}</div>{% endif %}
+    <form method="post" class="x-stack"><label class="x-faint">{{ _("Your team name") }}</label>
+      <input type="text" name="team" maxlength="40" required autofocus><button class="btn primary">{{ _("Start the hunt") }}</button></form>
+  {% elif state == "question" or state == "wrong_answer" %}
+    <p style="margin:0"><b>{{ _("Station: {x}", x=station.name) }}</b></p>
+    <div class="x-note hunt-text">{{ station.question }}</div>
+    {% if state == "wrong_answer" %}<p class="sn-err" style="margin:0">{{ _("Not quite. Try again!") }}</p>{% endif %}
+    <form method="post" class="x-stack"><input type="text" name="answer" required autofocus autocomplete="off"><button class="btn primary">{{ _("Answer") }}</button></form>
+  {% elif state == "wrong_order" %}
+    <p>{{ _("You found {x}, but it's not your next station yet.", x=station.name) }}</p>
+    <div class="x-note hunt-text"><b>{{ _("Your next hint:") }}</b><br>{{ progress.next.hint or _("No hint, keep looking!") }}</div>
+  {% elif state == "found" %}
+    <p style="margin:0"><b>{{ _("You found {x}!", x=station.name) }}</b></p>
+    {% if station.message %}<div class="x-note hunt-text">{{ station.message }}</div>{% endif %}
+    {% if h.order == "fixed" %}<div class="x-note hunt-text"><b>{{ _("Your next hint:") }}</b><br>{{ progress.next.hint or _("No hint, keep looking!") }}</div>
+    {% else %}<p class="x-muted">{{ _("Keep looking, {n} stations are still hidden.", n=progress.total - progress.count) }}</p>{% endif %}
+  {% elif state == "again" %}
+    <p>{{ _("You already found {x}.", x=station.name) }}</p>
+    {% if progress.next and h.order == "fixed" %}<div class="x-note hunt-text"><b>{{ _("Your next hint:") }}</b><br>{{ progress.next.hint or _("No hint, keep looking!") }}</div>{% endif %}
+  {% elif state == "finished" or state == "done" %}
+    <p style="margin:0"><b>{{ _("You found all stations!") }}</b></p>
+    {% if h.finish %}<div class="x-note hunt-text">{{ h.finish }}</div>{% endif %}
+  {% else %}
+    {% if h.intro %}<div class="x-note hunt-text">{{ h.intro }}</div>{% endif %}
+    {% if h.order == "fixed" and progress.next %}<div class="x-note hunt-text"><b>{{ _("Your next hint:") }}</b><br>{{ progress.next.hint or _("No hint, keep looking!") }}</div>
+    {% elif progress.next %}<p class="x-muted">{{ _("Find the QR codes in any order and scan them.") }}</p>{% endif %}
+  {% endif %}
+  {% if team and h.order == "free" and state not in ("finished", "done") %}
+    <ul class="hunt-list">{% for s in h.stations %}<li class="{{ 'ok' if s.id in progress.found else '' }}">{{ '✓' if s.id in progress.found else '○' }} {{ s.hint or s.name if s.id not in progress.found else s.name }}</li>{% endfor %}</ul>
+  {% endif %}
+</div></section>
+<style>
+.hunt-card { max-width: 520px; margin: 40px auto; text-align: center; }
+.hunt-emoji { font-size: 56px; line-height: 1; }
+.hunt-text { text-align: left; white-space: pre-wrap; font-size: 17px; }
+.hunt-bar { height: 8px; border-radius: 99px; background: var(--surface-2); overflow: hidden; }
+.hunt-bar i { display: block; height: 100%; background: var(--accent); border-radius: 99px; }
+.hunt-list { list-style: none; padding: 0; margin: 0; text-align: left; display: grid; gap: 6px; }
+.hunt-list li { padding: 8px 12px; border-radius: 10px; background: var(--surface-2); }
+.hunt-list li.ok { color: var(--accent); }
+</style>
+{% endblock %}

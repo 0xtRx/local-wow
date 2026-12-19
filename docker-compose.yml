@@ -1,0 +1,26 @@
+services:
+  localwow:
+    build: .
+    container_name: localwow
+    ports:
+      - "5000:5000"          # change the left number to use another port
+    environment:
+      MAX_UPLOAD_MB: "2048"
+    volumes:
+      - ./data:/data         # settings.yaml (login, access rules), admin account, shared files, backups list
+      # ---- Server tools (optional, switch them on in data/settings.yaml under host_tools) ----
+      # Uncomment only what you use. Then point the settings at the paths INSIDE the container.
+      # - /var/run/docker.sock:/var/run/docker.sock   # Docker overview (gives LocalWOW control over Docker!)
+      # - /var/log:/host/var/log:ro                   # Log viewer: log_paths: ["/host/var/log"]
+      # - /etc/cron.d:/host/etc/cron.d                # Cron editor: cron_file: "/host/etc/cron.d/localwow"
+      # - /srv:/host/srv                              # Disk usage, renamer, duplicates, backups: folders: ["/host/srv"]
+      # - /home:/host/home
+      # - /mnt/backup:/host/backup                    # a target folder for the backup scheduler
+    restart: unless-stopped  # starts again after a reboot
+    # Wake-on-LAN and the network device scan only reach your LAN from the host network. To use them,
+    # uncomment the next line and remove the ports: section above (the app is then on port 5000 of the server).
+    # network_mode: host
+    # Disk Health (S.M.A.R.T.) needs access to the drives:
+    # privileged: true
+    # The systemd service viewer can't see the host's services from Docker; use ./start.sh for it.
+

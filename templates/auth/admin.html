@@ -1,0 +1,70 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Access settings") }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="admin">
+  <h1>{{ _("Access settings") }}</h1>
+  <p class="auth-sub">{{ _("Who may use which tools is set in the settings file. Changes there apply right away, no restart needed.") }}</p>
+  <div class="admin-grid">
+    <div class="card-panel">
+      <h3>{{ _("Status") }}</h3>
+      <table class="vm-table">
+        <tr><th>{{ _("Settings file") }}</th><td><code>{{ path }}</code></td></tr>
+        <tr><th>{{ _("Login") }}</th><td><span class="pc-st open">{{ _("on") }}</span></td></tr>
+        <tr><th>{{ _("Local admin") }}</th><td>{% if cfg.local_admin.enabled %}<code>{{ cfg.local_admin.username }}</code>{% else %}{{ _("off") }}{% endif %}</td></tr>
+        <tr><th>LDAP / AD</th><td>{% if cfg.ldap.enabled %}{{ cfg.ldap.servers|join(", ") }}{% if not cfg.ldap.servers[0].startswith("ldaps") and not cfg.ldap.start_tls %} <span class="pc-st filtered">{{ _("not encrypted") }}</span>{% endif %}{% else %}{{ _("off") }}{% endif %}</td></tr>
+        <tr><th>{{ _("Users without a rule") }}</th><td>{{ _("all tools") if cfg.access.default == "all" else _("no tools") }}</td></tr>
+        <tr><th>{{ _("Session length") }}</th><td>{{ _("{n} hours", n=cfg.session_hours|round(1)) }}</td></tr>
+      </table>
+      {% for w in warnings %}<p class="auth-err">{{ w }}</p>{% endfor %}
+    </div>
+    <div class="card-panel">
+      <h3>{{ _("Test a directory login") }}</h3>
+      {% if cfg.ldap.enabled %}
+      <p class="hint-line">{{ _("Signs in once with these details and shows the groups and tools the account would get. Nothing is saved.") }}</p>
+      <form class="admin-test" autocomplete="off">
+        <div class="ik-fields"><div class="opt"><label>{{ _("User name") }}</label><input type="text" name="username" required></div>
+        <div class="opt"><label>{{ _("Password") }}</label><input type="password" name="password" autocomplete="new-password" required></div></div>
+        <button class="btn primary" type="submit">{{ _("Test") }}</button>
+      </form>
+      <div class="admin-res"></div>
+      {% else %}<p class="hint-line">{{ _("LDAP is off. Set auth.ldap.enabled to true in the settings file.") }}</p>{% endif %}
+    </div>
+  </div>
+  <div class="card-panel">
+    <h3>{{ _("Rules") }}</h3>
+    {% if rules %}
+    <table class="vm-table admin-rules">
+      <tr><th>#</th><th>{{ _("Who") }}</th><th>{{ _("Gets") }}</th><th>{{ _("Tools") }}</th></tr>
+      {% for r in rules %}
+      <tr><td>{{ loop.index }}</td>
+        <td>{% for x in r.groups %}<span class="rule-chip">{{ icon("grid") }}{{ x }}</span>{% endfor %}{% for x in r.users %}<span class="rule-chip">{{ icon("user") }}{{ x }}</span>{% endfor %}</td>
+        <td>{% if r.admin %}<b>{{ _("Admin, all tools") }}</b>{% elif r.all %}<b>{{ _("All tools") }}</b>{% else %}
+          {% for s in r.sections %}<span class="rule-chip">{{ _(sections[s].name) if s in sections else s }}</span>{% endfor %}
+          {% for c in r.categories %}<span class="rule-chip">{{ _(categories[c].name) if c in categories else c }}</span>{% endfor %}
+          {% for x in r.tools %}<span class="rule-chip"><code>{{ x }}</code></span>{% endfor %}{% endif %}
+          {% if r.deny_tools or r.deny_categories %}<small class="hint-line">{{ _("except") }} {{ (r.deny_categories + r.deny_tools)|join(", ") }}</small>{% endif %}</td>
+        <td>{{ r.count }} / {{ total }}</td></tr>
+      {% endfor %}
+    </table>
+    {% else %}<p class="hint-line">{{ _("No rules yet. Only the admin can use tools.") }}</p>{% endif %}
+  </div>
+</section>
+{% endblock %}
+{% block scripts %}
+<script>
+(() => {
+  const f = document.querySelector(".admin-test"); if (!f) return;
+  const out = document.querySelector(".admin-res"), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" })[c]);
+  f.addEventListener("submit", async e => {
+    e.preventDefault(); out.innerHTML = `<p class="hint-line">${T("Checking…")}</p>`;
+    const j = await (await fetch("{{ url_for('admin_ldap_test') }}", { method: "POST", body: new FormData(f) })).json();
+    f.password.value = "";
+    if (j.error) { out.innerHTML = `<p class="auth-err">${esc(j.error)}</p>`; return; }
+    out.innerHTML = `<table class="vm-table"><tr><th>${T("Account")}</th><td>${esc(j.name)} (<code>${esc(j.user)}</code>)</td></tr>
+      <tr><th>${T("Matching rules")}</th><td>${j.rules.length ? j.rules.map(n => "#" + n).join(", ") : T("none")}${j.admin ? " · Admin" : ""}</td></tr>
+      <tr><th>${T("Tools")}</th><td><b>${j.count} / ${j.total}</b></td></tr>
+      <tr><th>${T("Groups")} (${j.groups.length})</th><td class="admin-groups">${j.groups.map(g => `<code>${esc(g)}</code>`).join("<br>") || "–"}</td></tr></table>`;
+  });
+})();
+</script>
+{% endblock %}

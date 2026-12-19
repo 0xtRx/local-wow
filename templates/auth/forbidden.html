@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}{{ _("No access") }} · {{ site_name }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <div class="auth-card">
+    <div class="auth-mark warn">{{ icon("lock") }}</div>
+    <h1>{{ _("No access to this tool") }}</h1>
+    <p class="auth-sub">{{ _("Your account can't use this tool. Ask your admin if you need it.") }}</p>
+    <a class="btn primary auth-go" href="{{ url_for('index') }}">{{ _("Back to your tools") }}</a>
+  </div>
+</section>
+{% endblock %}

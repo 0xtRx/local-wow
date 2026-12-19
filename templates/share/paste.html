@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}{{ item.title or _("Paste") }} · {{ site_name }}{% endblock %}
+{% block content %}
+<style>{{ css|safe }}
+.paste-view .hl { background: none !important; } .paste-view .hl pre { margin: 0; font: 13px/1.55 ui-monospace, "JetBrains Mono", Consolas, monospace; }
+.paste-view .hltable { width: 100%; border-collapse: collapse; } .paste-view .linenos { color: var(--faint); text-align: right; user-select: none; padding-right: 14px; vertical-align: top; }
+.paste-view .linenos a { color: inherit; text-decoration: none; } .paste-view td.code { width: 100%; } .paste-view .hl { overflow: auto; }
+</style>
+<section class="app-wrap share-page" style="--accent: #d6b25e"><div class="card-panel x-stack paste-view" style="margin-top:30px">
+  <div class="x-row"><h2 style="margin:0;flex:1">{{ item.title or _("Paste") }}</h2>
+    {% if html %}<span class="x-badge">{{ lang_name }}</span>
+    <button type="button" class="btn ghost small" id="pb-copy">{{ _("Copy") }}</button>
+    {% if not item.burn and not item.password %}<a class="btn ghost small" href="{{ url_for('share_tools.paste_raw_get', pid=item.id) }}">{{ _("Raw") }}</a>{% endif %}
+    <button type="button" class="btn ghost small" id="pb-dl">{{ _("Download") }}</button>{% endif %}</div>
+  {% if not unlocked %}
+    <form method="post" class="x-row"><input type="password" name="password" placeholder="{{ _('Password') }}" autofocus><input type="hidden" name="reveal" value="1"><button class="btn primary">{{ _("Unlock") }}</button></form>
+    {% if error %}<p class="sn-err">{{ _(error) }}</p>{% endif %}
+  {% elif not reveal %}
+    <div class="x-note warn">{{ _("This text will be deleted as soon as you open it.") }}</div>
+    <form method="post"><input type="hidden" name="reveal" value="1"><button class="btn primary">{{ _("Show the text") }}</button></form>
+  {% else %}
+    {% if item.burn %}<div class="x-note warn">{{ _("This text has now been deleted from the server. Copy it if you need it.") }}</div>{% endif %}
+    {{ html|safe }}
+    <textarea id="pb-raw" hidden>{{ raw_text }}</textarea>
+  {% endif %}
+</div></section>
+<script>
+(() => {
+  const raw = document.getElementById("pb-raw");
+  if (!raw) return;
+  document.getElementById("pb-copy").addEventListener("click", () => { if (window.Color) return window.Color.copy(raw.value); raw.hidden = false; raw.select(); document.execCommand("copy"); raw.hidden = true; });
+  document.getElementById("pb-dl").addEventListener("click", () => { const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([raw.value], { type: "text/plain" })); a.download = "paste.txt"; a.click(); });
+})();
+</script>
+{% endblock %}

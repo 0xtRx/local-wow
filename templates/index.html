@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% block header_search %}{% endblock %}
+{% block body_class %}home{% endblock %}
+{% block content %}
+<section class="hero">
+  <div class="hero-glow"></div>
+  <p class="eyebrow">{{ icon("shield") }} {{ _("Private · Offline · Free") }}</p>
+  <h1>{{ _("Every tool you need,") }}<br><span class="grad">{{ _("running on your own machine.") }}</span></h1>
+  <form class="search" id="search-form" role="search">
+    {{ icon("search", "search-ico") }}
+    <input id="search" type="search" placeholder="{{ _('Search {n} tools, e.g. “merge” or “csv”', n=tool_count) }}" autocomplete="off">
+    <kbd>/</kbd>
+  </form>
+</section>
+
+<nav class="sec-tabs" id="sec-tabs" aria-label="{{ _('Sections') }}">
+  <div class="sec-tabs-in">
+    <a class="sec-tab active" href="#all" data-target="all">{{ icon("grid") }}<span>{{ _("All") }}</span><em>{{ tool_count }}</em></a>
+    {% for s in sections %}
+    <a class="sec-tab" href="#{{ s.id }}" data-target="{{ s.id }}" style="--accent: {{ s.color }}">{{ icon(s.icon) }}<span>{{ s.name }}</span><em>{{ s.count }}</em></a>
+    {% endfor %}
+  </div>
+</nav>
+
+<div class="layout">
+  <aside class="sidebar" id="sidebar">
+    {% for s in sections %}
+    <div class="side-sec" data-sec="{{ s.id }}">
+      <a class="side-link side-sechead" href="#{{ s.id }}" data-target="{{ s.id }}" data-name="{{ s.name }}" style="--accent: {{ s.color }}">{{ s.name }} <span>{{ s.count }}</span></a>
+      {% for c in s.categories %}
+      <div class="side-cat" style="--accent: {{ c.color }}" data-cat="{{ c.key }}">
+        <a class="side-link side-head" href="#{{ c.key }}" data-target="{{ c.key }}" data-name="{{ c.name }}">{{ icon(c.icon) }} {{ c.name }} <span>{{ c.count }}</span></a>
+        <div class="side-subs">
+        {% for g in c.groups %}
+          <a class="side-link side-sub" href="#{{ g.id }}" data-target="{{ g.id }}" data-name="{{ c.name }} · {{ g.name }}">{{ g.name }} <span>{{ g.cards|length }}</span></a>
+        {% endfor %}
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+    {% endfor %}
+  </aside>
+
+  <div class="catalog" id="catalog">
+    <div class="cat-toolbar">
+      <div class="filter-label" id="filter-label"></div>
+      <button type="button" class="btn small ghost" id="filter-clear" hidden>{{ _("Show all tools") }}</button>
+      <div class="view-toggle" role="group" aria-label="{{ _('View') }}">
+        <button type="button" data-view="cards" title="{{ _('Cards') }}">{{ icon("grid") }}</button>
+        <button type="button" data-view="list" title="{{ _('Compact list') }}">{{ icon("list") }}</button>
+      </div>
+    </div>
+
+    <section class="shelf" id="shelf" hidden>
+      <div class="shelf-row" id="shelf-fav" hidden><h3>{{ icon("star") }} {{ _("Favorites") }}</h3><div class="grid"></div></div>
+      <div class="shelf-row" id="shelf-recent" hidden><h3>{{ icon("clock") }} {{ _("Recently used") }}</h3><div class="grid"></div></div>
+      <div class="shelf-row" id="shelf-popular" hidden data-slugs="{{ popular|join(',') }}"><h3>{{ icon("bolt") }} {{ _("Popular") }}</h3><div class="grid"></div>
+        <p class="shelf-hint">{{ _("Tip: click the ☆ on any tool to pin it here. Ctrl + K opens quick search on every page.") }}</p></div>
+    </section>
+
+    {% for s in sections %}
+    <div class="sec" data-sec="{{ s.id }}">
+      <h2 class="sec-title" style="--accent: {{ s.color }}">{{ icon(s.icon) }} {{ s.name }}</h2>
+      {% for c in s.categories %}
+      <section class="category" data-key="{{ c.key }}" style="--accent: {{ c.color }}">
+        <header class="cat-head">
+          <span class="cat-icon">{{ icon(c.icon) }}</span>
+          <div><h2>{{ c.name }}</h2><p>{{ c.blurb }}</p></div>
+          <span class="count">{{ _("{n} tools", n=c.count) }}</span>
+        </header>
+        {% for g in c.groups %}
+        <div class="group" data-key="{{ g.id }}">
+          <h3>{{ g.name }}</h3>
+          <div class="grid">{% for c in g.cards %}{% include "_card.html" %}{% endfor %}</div>
+          {% if g.cards|length > 8 %}<button type="button" class="more-btn" data-n="{{ g.cards|length }}">{{ _("Show all {n}", n=g.cards|length) }}</button>{% endif %}
+        </div>
+        {% endfor %}
+      </section>
+      {% endfor %}
+    </div>
+    {% endfor %}
+    <div class="empty" id="empty" hidden>
+      {{ icon("search") }}
+      <p>{{ _("No tools match “{q}”.", q="§")|replace("§", '<span id="empty-q"></span>')|safe }}</p>
+    </div>
+  </div>
+</div>
+{% endblock %}
+{% block scripts %}<script src="{{ url_for('static', filename='home.js') }}"></script>{% endblock %}

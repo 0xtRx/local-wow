@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}🎁 {{ d.title }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="app-wrap share-page" style="--accent: #e0457b"><div class="card-panel x-stack" style="max-width:560px;margin:50px auto;text-align:center">
+  <div style="font-size:56px;line-height:1">🎁</div>
+  <h2 style="margin:0">{{ d.title }}</h2>
+  <p class="x-muted" style="margin:0">{{ _("Hello {x}!", x=p.name) }}</p>
+  {% if reveal %}
+    <p style="margin:6px 0 0">{{ _("You give a present to") }}</p>
+    <div class="santa-name">{{ p.gives_to }}</div>
+    {% if wish_of_receiver %}<div class="x-note"><b>{{ _("Their wish:") }}</b> {{ wish_of_receiver }}</div>{% endif %}
+    {% if d.budget or d.date %}<p class="x-muted" style="margin:0">{% if d.budget %}{{ _("Budget") }}: {{ d.budget }}{% endif %}{% if d.budget and d.date %} · {% endif %}{% if d.date %}{{ _("Date") }}: {{ d.date }}{% endif %}</p>{% endif %}
+    {% if d.note %}<div class="x-note">{{ d.note }}</div>{% endif %}
+    <form method="post" class="x-stack" style="text-align:left"><label class="x-faint">{{ _("Your own wish (optional, shown to the person who gives to you)") }}</label>
+      <textarea name="wish" rows="3">{{ p.wish }}</textarea><button class="btn ghost">{{ _("Save my wish") }}</button></form>
+    <p class="x-faint" style="margin:0">{{ _("Keep it secret! Bookmark this page to look again later.") }}</p>
+  {% else %}
+    <p class="x-muted">{{ _("Only open this if you are {x}.", x=p.name) }}</p>
+    <form method="post"><input type="hidden" name="reveal" value="1"><button class="btn primary">{{ _("Show who I give a present to") }}</button></form>
+  {% endif %}
+</div></section>
+<style>.santa-name { font-size: 40px; font-weight: 800; color: var(--accent); margin: 4px 0 8px; }</style>
+{% endblock %}

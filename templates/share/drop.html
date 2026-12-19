@@ -1,0 +1,19 @@
+{% extends "base.html" %}
+{% block title %}{{ item.name }} · {{ site_name }}{% endblock %}
+{% block content %}
+<section class="app-wrap share-page" style="--accent: #d6b25e"><div class="card-panel x-stack" style="max-width:620px;margin:50px auto">
+  <span class="card-icon big">{{ icon("download") }}</span>
+  <h2 style="margin:0;word-break:break-all">{{ item.name }}</h2>
+  <p class="x-muted" style="margin:0">{{ size }}{% if item.expires %} · {{ _("available until") }} <span data-ts="{{ item.expires }}"></span>{% endif %}</p>
+  {% if item.note %}<div class="x-note">{{ item.note }}</div>{% endif %}
+  {% if unlocked %}
+    <div class="x-row"><a class="btn primary" href="{{ url_for('share_tools.drop_file', did=item.id, t=token) }}">{{ _("Download") }}</a>
+    {% if item.name.lower().endswith(('.jpg','.jpeg','.png','.gif','.webp','.pdf','.mp4','.mp3','.txt','.svg')) %}<a class="btn ghost" href="{{ url_for('share_tools.drop_file', did=item.id, t=token, view=1) }}" target="_blank">{{ _("Open") }}</a>{% endif %}</div>
+  {% else %}
+    <form method="post" class="x-row"><input type="password" name="password" placeholder="{{ _('Password') }}" autofocus><button class="btn primary">{{ _("Unlock") }}</button></form>
+    {% if error %}<p class="sn-err">{{ _(error) }}</p>{% endif %}
+  {% endif %}
+  <p class="x-faint" style="margin:0">{{ _("Shared with {x}", x=site_name) }}</p>
+</div></section>
+<script>document.querySelectorAll("[data-ts]").forEach(e => { e.textContent = new Date(e.dataset.ts * 1000).toLocaleString(document.documentElement.lang, { dateStyle: "medium", timeStyle: "short" }); });</script>
+{% endblock %}

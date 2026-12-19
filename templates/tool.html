@@ -1,0 +1,140 @@
+{% extends "base.html" %}
+{% block body_attrs %} data-tool="{{ tool.slug }}"{% endblock %}
+{% block title %}{{ _(tool.name) }} · {{ site_name }}{% endblock %}
+{% block content %}
+{% set accent = categories[tool.category].color %}
+<section class="tool-hero" style="--accent: {{ accent }}">
+  <a class="crumb" href="{{ url_for('index') }}#{{ tool.category }}">{{ icon("back") }} {{ _(tool.category_name) }}{% if tool.group %} · {{ _(tool.group) }}{% endif %}</a>
+  <div class="tool-title">
+    <span class="card-icon big">{{ icon(tool.icon) }}</span>
+    <div>
+      <h1>{{ _(tool.name) }} <button type="button" class="fav-btn" data-fav="{{ tool.slug }}" aria-label="{{ _('Add to favorites') }}">{{ icon("star") }}</button></h1>
+      <p class="subtitle">{{ _(tool.long_description or tool.description) }}</p>
+    </div>
+  </div>
+  <div class="tool-meta">
+    {% if tool.formats %}<span class="chip">{{ tool.formats[0] }} {{ icon("arrow") }} {{ tool.formats[1] }}</span>{% endif %}
+    {% if tool.accept %}<span class="chip">{{ _("Accepts {x}", x=tool.accept|join(', ')) }}</span>{% endif %}
+    {% if tool.multiple and tool.needs_files %}<span class="chip">{{ _("Several files at once") }}</span>{% endif %}
+    {% if tool.requires %}
+      {% if requires_ok %}<span class="chip ok">{{ _("Uses {x} ✓", x=tool.requires) }}</span>
+      {% else %}<span class="chip warn">{{ _("Needs {x}, which isn't installed on this computer", x=tool.requires) }}</span>{% endif %}
+    {% endif %}
+  </div>
+</section>
+
+{% if host_off %}
+<section class="app-wrap" style="--accent: {{ accent }}">
+  <div class="card-panel host-off">
+    <h3>{{ icon("lock") }} {{ _("This server tool is switched off") }}</h3>
+    <p>{{ _("Server tools can read or change the server itself (Docker, disks, logs, cron jobs, folders), so they are off until you switch them on.") }}</p>
+    {% if host_off == 'off' %}
+    <p>{{ _("Open {f} on the server and set:", f=settings_path) }}</p>
+    <pre class="code-out">host_tools:
+  enabled: true</pre>
+    {% else %}
+    <p>{{ _("Server tools are on, but this one is switched off in {f} (host_tools).", f=settings_path) }}</p>
+    {% endif %}
+    <p class="hint-line">{{ _("The change applies right away. With the login on, only admins can use server tools. The README explains which folders and the Docker socket to share with the container.") }}</p>
+  </div>
+</section>
+{% elif tool.page == 'app' %}
+<section class="app-wrap" style="--accent: {{ accent }}" id="app" data-slug="{{ tool.slug }}">
+  {% include "apps/" ~ tool.slug ~ ".html" ignore missing %}
+</section>
+{% else %}
+<section class="panel{% if tool.page in ('pages', 'editor', 'crop', 'video') %} panel-wide{% endif %}" style="--accent: {{ accent }}" id="panel"
+  data-slug="{{ tool.slug }}" data-page="{{ tool.page }}" data-accept="{{ tool.accept|join(',') }}"
+  data-multiple="{{ 'true' if tool.multiple else 'false' }}" data-needs-files="{{ 'true' if tool.needs_files else 'false' }}">
+  <div class="step" id="step-upload" {% if not tool.needs_files %}hidden{% endif %}>
+    <label class="dropzone" id="dropzone">
+      <input type="file" id="file-input" accept="{{ tool.accept|join(',') }}" {% if tool.multiple %}multiple{% endif %} hidden>
+      <span class="dz-icon">{{ icon("upload") }}</span>
+      <span class="dz-title">{{ _("Drop files here") if tool.multiple else _("Drop a file here") }}</span>
+      <span class="btn primary">{{ _("Choose files") if tool.multiple else _("Choose file") }}</span>
+      <span class="hint">{{ tool.accept|join(' · ') }}</span>
+    </label>
+  </div>
+
+  <form class="step" id="step-options" {% if tool.needs_files %}hidden{% endif %} autocomplete="off">
+    <ul class="file-list{% if tool.slug in ('merge-pdf', 'merge-audio', 'combine-images') %} sortable{% endif %}" id="file-list"></ul>
+    {% if tool.slug in ('merge-pdf', 'merge-audio', 'combine-images') %}<p class="hint-line">{{ _("Drag the files to change the order.") }}</p>{% endif %}
+    <div id="workspace"></div>
+    {% set visible = tool.options|rejectattr("type", "equalto", "hidden")|list %}
+    {% for o in tool.options if o.type == 'hidden' %}<input type="hidden" name="{{ o.name }}" id="opt-{{ o.name }}" value="">{% endfor %}
+    {% if visible %}
+    <div class="options">
+      {% for o in visible %}
+      <div class="opt{% if o.type in ('url',) or o.help %} wide{% endif %}" {% if o.show_if %}data-show-if="{{ o.show_if[0] }}={{ o.show_if[1] }}"{% endif %}>
+        {% if o.type == 'checkbox' %}
+          <label class="check"><input type="checkbox" name="{{ o.name }}" {% if o.default %}checked{% endif %}> {{ _(o.label) }}</label>
+        {% else %}
+          <label for="opt-{{ o.name }}">{{ _(o.label) }}</label>
+          {% if o.type == 'select' %}
+            <select id="opt-{{ o.name }}" name="{{ o.name }}">
+              {% for v, l in o.choices %}<option value="{{ v }}" {% if v == o.default %}selected{% endif %}>{{ _(l) }}</option>{% endfor %}
+            </select>
+          {% elif o.type == 'number' %}
+            <input id="opt-{{ o.name }}" type="number" name="{{ o.name }}" value="{{ o.default }}" {% if o.min is not none %}min="{{ o.min }}"{% endif %}>
+          {% elif o.type == 'file' %}
+            <input id="opt-{{ o.name }}" type="file" name="{{ o.name }}" accept="{{ o.accept|join(',') }}">
+          {% elif o.type in ('password', 'url', 'color') %}
+            <input id="opt-{{ o.name }}" type="{{ o.type }}" name="{{ o.name }}" value="{{ o.default or '' }}" {% if o.type == 'url' %}placeholder="https://"{% endif %}>
+          {% else %}
+            <input id="opt-{{ o.name }}" type="text" name="{{ o.name }}" value="{{ _(o.default) if o.default else '' }}">
+          {% endif %}
+          {% if o.help %}<small>{{ _(o.help) }}</small>{% endif %}
+        {% endif %}
+      </div>
+      {% endfor %}
+    </div>
+    {% endif %}
+    <div class="actions">
+      <button type="button" class="btn ghost" id="add-more" {% if not tool.multiple %}hidden{% endif %}>{{ _("Add more files") }}</button>
+      {% if tool.needs_files %}<button type="button" class="btn ghost" id="change-file" {% if tool.multiple %}hidden{% endif %}>{{ _("Choose another file") }}</button>{% endif %}
+      <button type="submit" class="btn primary" id="run">{{ _("Create PDF" if tool.slug == "create-pdf" else "Convert" if tool.formats and tool.formats[0] != tool.formats[1] else "Save PDF" if tool.category == "pdf" else "Download" if tool.group == "Download" else "Run") }}</button>
+    </div>
+  </form>
+
+  <div class="step center" id="step-working" hidden>
+    <div class="spinner"></div>
+    <p>{{ _("Working on it…") }}</p>
+  </div>
+
+  <div class="step center" id="step-done" hidden>
+    <div class="done-icon">✓</div>
+    <p id="done-text">{{ _("Your file is ready.") }}</p>
+    <a class="btn primary" id="download" href="#">{{ _("Download") }}</a>
+    <button type="button" class="btn ghost" id="back-edit" hidden>{{ _("Back to editing") }}</button>
+    <button type="button" class="btn ghost" id="again">{{ _("Start over") }}</button>
+  </div>
+
+  <p class="error" id="error" hidden></p>
+</section>
+{% endif %}
+
+{% if related %}
+<section class="related">
+  <h2 class="section-title">{{ _("Related tools") }}</h2>
+  <div class="grid">{% for c in related %}{% include "_card.html" %}{% endfor %}</div>
+</section>
+{% endif %}
+{% endblock %}
+{% block scripts %}
+{% if host_off %}
+{% elif tool.page == 'app' %}
+<script src="{{ url_for('static', filename='apps/color.js') }}"></script>
+{% if tool.page == 'app' %}<script src="{{ url_for('static', filename='apps/imgkit.js') }}"></script>
+<script src="{{ url_for('static', filename='apps/lwx.js') }}"></script>{% endif %}
+{% if tool.slug in ('file-vault', 'totp', 'password-audit') %}<script src="{{ url_for('static', filename='vendor/lwcrypto.js') }}"></script>{% endif %}
+{% if tool.slug in ('add-text-image', 'add-images-image') %}<script src="{{ url_for('static', filename='apps/layer-editor.js') }}"></script>{% endif %}
+<script src="{{ url_for('static', filename='apps/' ~ {'xml-formatter': 'code-formatter'}.get(tool.slug, tool.slug) ~ '.js') }}"></script>
+{% if tool.slug == 'csv-to-chart' %}<script src="{{ url_for('static', filename='apps/chart-maker.js') }}"></script>{% endif %}
+{% else %}
+<script src="{{ url_for('static', filename='tool.js') }}"></script>
+{% endif %}
+{% if tool.page == 'pages' %}<script src="{{ url_for('static', filename='pages.js') }}"></script>{% endif %}
+{% if tool.page == 'video' %}<script src="{{ url_for('static', filename='video.js') }}"></script>{% endif %}
+{% if tool.page == 'crop' %}<script src="{{ url_for('static', filename='crop.js') }}"></script>{% endif %}
+{% if tool.page == 'editor' %}<script src="{{ url_for('static', filename='editor.js') }}"></script>{% endif %}
+{% endblock %}

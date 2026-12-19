@@ -1,0 +1,12 @@
+<a class="card" href="{{ url_for('tool_page', slug=c.slug) }}" style="--accent: {{ c.color }}" data-slug="{{ c.slug }}"
+   data-search="{{ (c.search ~ ' ' ~ (c.formats|join(' ') if c.formats else ''))|lower }}">
+  <span class="card-icon">{{ icon(c.icon) }}</span>
+  <span class="card-body">
+    <span class="card-title">{{ c.name }}</span>
+    <span class="card-desc">{{ c.description }}</span>
+  </span>
+  {% if c.formats %}
+  <span class="card-formats"><b>{{ c.formats[0] }}</b>{{ icon("arrow") }}<b>{{ c.formats[1] }}</b></span>
+  {% endif %}
+  <span class="card-star" role="button" tabindex="0" data-fav="{{ c.slug }}" aria-label="{{ _('Add to favorites') }}" title="{{ _('Add to favorites') }}">{{ icon("star") }}</span>
+</a>

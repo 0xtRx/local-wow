@@ -1,0 +1,64 @@
+<!doctype html>
+<html lang="{{ lang }}">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{ c.emoji }} {{ c.title }}</title>
+<style>
+  :root { --a: #202020; --b: #2b2b2b; --t: #f2f2f0; --h: #9bc139; }
+  body.night { --a: #0f1424; --b: #26204a; --h: #9bc139; } body.party { --a: #5b1a6e; --b: #e0457b; --h: #ffd45e; }
+  body.ocean { --a: #0b3954; --b: #087e8b; --h: #bfd7ea; } body.forest { --a: #1b3a2b; --b: #2f6b3f; --h: #d8f3a8; }
+  body.sunset { --a: #ff7e5f; --b: #6a3093; --h: #fff3b0; } body.mono { --a: #f5f5f2; --b: #e2e2dc; --t: #202020; --h: #1abc9c; }
+  * { box-sizing: border-box; } html, body { height: 100%; margin: 0; }
+  body { font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: var(--t); background: linear-gradient(135deg, var(--a), var(--b));
+         display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; padding: 4vh 4vw; overflow: hidden; }
+  .emoji { font-size: clamp(48px, 10vw, 120px); line-height: 1; } h1 { font-size: clamp(28px, 6vw, 72px); margin: 2vh 0 1vh; letter-spacing: -.02em; }
+  .sub { font-size: clamp(16px, 2.2vw, 26px); opacity: .85; margin: 0 0 4vh; max-width: 60ch; }
+  .clock { display: flex; gap: clamp(10px, 2.5vw, 34px); flex-wrap: wrap; justify-content: center; }
+  .clock div { min-width: clamp(80px, 14vw, 190px); padding: 2vh 1vw; border-radius: 22px; background: rgba(255,255,255,.1); backdrop-filter: blur(6px); box-shadow: 0 10px 40px rgba(0,0,0,.18); }
+  body.mono .clock div { background: rgba(0,0,0,.06); }
+  .clock b { display: block; font-size: clamp(40px, 9vw, 130px); font-variant-numeric: tabular-nums; line-height: 1; color: var(--h); }
+  .clock span { font-size: clamp(12px, 1.6vw, 20px); text-transform: uppercase; letter-spacing: .12em; opacity: .8; }
+  .when { margin-top: 4vh; opacity: .75; font-size: clamp(14px, 1.6vw, 20px); }
+  .done { font-size: clamp(30px, 6vw, 80px); font-weight: 700; color: var(--h); }
+  .fs { position: fixed; right: 16px; bottom: 16px; background: rgba(255,255,255,.14); color: inherit; border: 0; border-radius: 10px; padding: 8px 12px; cursor: pointer; font: inherit; opacity: .6; }
+  .fs:hover { opacity: 1; } .credit { position: fixed; left: 16px; bottom: 16px; font-size: 12px; opacity: .45; color: inherit; text-decoration: none; }
+  canvas { position: fixed; inset: 0; pointer-events: none; }
+</style>
+</head>
+<body class="{{ c.theme }}">
+  {% if c.emoji %}<div class="emoji">{{ c.emoji }}</div>{% endif %}
+  <h1>{{ c.title }}</h1>
+  {% if c.subtitle %}<p class="sub">{{ c.subtitle }}</p>{% endif %}
+  <div class="clock" id="clock"></div>
+  <div class="when" id="when"></div>
+  <button class="fs" onclick="document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()">⛶ {{ _("Full screen") }}</button>
+  <a class="credit" href="/">{{ site_name }}</a>
+<script>
+(() => {
+  const target = new Date({{ c.when | tojson }}), lang = document.documentElement.lang, weeks = {{ (c.units == "weeks") | tojson }};
+  const L = {{ {"weeks": _("Weeks"), "days": _("Days"), "hours": _("Hours"), "minutes": _("Minutes"), "seconds": _("Seconds")} | tojson }};
+  const doneText = {{ (c.done or _("It's here!")) | tojson }};
+  document.getElementById("when").textContent = target.toLocaleString(lang, { dateStyle: "full", timeStyle: "short" });
+  let finished = false;
+  function tick() {
+    let s = Math.floor((target - Date.now()) / 1000);
+    const el = document.getElementById("clock");
+    if (s <= 0) { if (!finished) { finished = true; el.innerHTML = `<div class="done" style="background:none;box-shadow:none">${doneText.replace(/[<&]/g, c => c === "<" ? "&lt;" : "&amp;")}</div>`; confetti(); } return; }
+    const parts = [];
+    if (weeks) { parts.push(["weeks", Math.floor(s / 604800)]); s %= 604800; }
+    parts.push(["days", Math.floor(s / 86400)]); s %= 86400;
+    parts.push(["hours", Math.floor(s / 3600)]); s %= 3600;
+    parts.push(["minutes", Math.floor(s / 60)]); parts.push(["seconds", s % 60]);
+    el.innerHTML = parts.map(([k, v]) => `<div><b>${k === "days" || k === "weeks" ? v : String(v).padStart(2, "0")}</b><span>${L[k]}</span></div>`).join("");
+  }
+  function confetti() {
+    const c = document.createElement("canvas"); document.body.appendChild(c); const x = c.getContext("2d");
+    c.width = innerWidth; c.height = innerHeight;
+    const ps = Array.from({ length: 180 }, () => ({ x: Math.random() * c.width, y: -Math.random() * c.height, v: 2 + Math.random() * 4, r: Math.random() * 6.28, s: 6 + Math.random() * 8, h: Math.random() * 360 }));
+    let n = 0; (function f() { x.clearRect(0, 0, c.width, c.height); ps.forEach(p => { p.y += p.v; p.r += .1; x.save(); x.translate(p.x + Math.sin(p.r) * 10, p.y); x.rotate(p.r); x.fillStyle = `hsl(${p.h},85%,60%)`; x.fillRect(-p.s / 2, -p.s / 4, p.s, p.s / 2); x.restore(); }); if (n++ < 600) requestAnimationFrame(f); else c.remove(); })();
+  }
+  tick(); setInterval(tick, 1000);
+})();
+</script>
+</body>
+</html>

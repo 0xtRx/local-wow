@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}{{ _("Sign in") }} · {{ site_name }}{% endblock %}
+{% block body_class %}auth-page{% endblock %}
+{% block header_search %}{% endblock %}
+{% block content %}
+<section class="auth-wrap">
+  <form class="auth-card" method="post" autocomplete="on">
+    <div class="auth-mark">{{ icon("lock") }}</div>
+    <h1>{{ _("Sign in to {site}", site=site_name) }}</h1>
+    <p class="auth-sub">{% if ldap %}{{ _("Use your company account (Windows login).") }}{% else %}{{ _("This LocalWOW needs a login.") }}{% endif %}</p>
+    {% if error %}<p class="auth-err" role="alert">{{ error }}</p>{% endif %}
+    <div class="opt"><label for="u">{{ _("User name") }}</label><input id="u" type="text" name="username" value="{{ username }}" autocomplete="username" autofocus required></div>
+    <div class="opt"><label for="p">{{ _("Password") }}</label><input id="p" type="password" name="password" autocomplete="current-password" required></div>
+    <button class="btn primary auth-go" type="submit">{{ _("Sign in") }}</button>
+  </form>
+</section>
+{% endblock %}
