@@ -7,6 +7,13 @@ A self-hosted, TinyWow-style collection of file tools. Everything runs on your
 own computer: uploads go to a temporary folder and are deleted as soon as the
 result is sent back.
 
+## Install
+```
+git clone https://github.com/0xtRx/local-wow.git
+cd local-wow
+docker compose up -d --build
+```
+
 **Status:** 361 tools in 8 sections: Documents (49 PDF, 14 Converter, 8 Text),
 Media (69 Image, 56 Video, 18 Audio), Data (9), Developer (26 Dev, 16 Network,
 10 Security), Server (27 Server, 5 File Sharing), Design (7 Color, 6 Design),
